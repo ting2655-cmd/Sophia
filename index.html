@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>默默守護者：破曉任務（大雅特輯）</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a; /* 深藍夜色背景，象徵破曉前夕 */
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .timer-font {
+            font-family: 'Orbitron', monospace;
+        }
+        /* 破曉漸層背景 */
+        .dawn-gradient {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 45%, #334155 75%, #78350f 95%, #d97706 100%);
+        }
+        .daylight-gradient {
+            background: linear-gradient(180deg, #0284c7 0%, #38bdf8 50%, #fef08a 100%);
+        }
+        /* 玻璃擬態卡片 */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        /* 按鈕特效 */
+        .btn-glow {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-glow:active {
+            transform: scale(0.96);
+        }
+        /* 動畫效果 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .leaf-item {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+        .leaf-item:active {
+            transform: scale(0.85) rotate(15deg);
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.5); border-radius: 4px; }
+    </style>
+</head>
+<body class="dawn-gradient min-h-screen flex flex-col items-center justify-between">
+
+    <!-- 頂部狀態列 (遊戲開始後顯示) -->
+    <header id="game-header" class="hidden w-full max-w-md px-4 py-3 bg-slate-900/90 border-b border-amber-500/30 sticky top-0 z-40 backdrop-blur-md">
+        <div class="flex items-center justify-between">
+            <!-- 玩家資訊 -->
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-400 font-bold text-sm">
+                    <i class="fa-solid fa-user-secret"></i>
+                </div>
+                <div>
+                    <div id="display-player-name" class="text-xs font-bold text-amber-300">大雅探險員</div>
+                    <div class="text-[10px] text-slate-400">點數: <span id="display-score" class="text-white font-bold">0</span> / 1000</div>
+                </div>
+            </div>
+
+            <!-- 5分鐘倒數計時器 -->
+            <div class="flex flex-col items-center bg-slate-800 px-3 py-1 rounded-lg border border-amber-500/50 shadow-inner">
+                <span class="text-[9px] text-amber-400 tracking-wider uppercase font-bold">破曉倒數</span>
+                <div id="timer-display" class="timer-font text-xl font-black text-amber-400 tracking-wider">05:00</div>
+            </div>
+
+            <!-- 徽章進度 -->
+            <div class="flex space-x-1.5">
+                <div id="badge-slot-1" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-500 text-xs transition-all" title="微光掃帚徽章">
+                    <i class="fa-solid fa-broom"></i>
+                </div>
+                <div id="badge-slot-2" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-500 text-xs transition-all" title="安心綠燈徽章">
+                    <i class="fa-solid fa-traffic-light"></i>
+                </div>
+                <div id="badge-slot-3" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-500 text-xs transition-all" title="日常修復徽章">
+                    <i class="fa-solid fa-wrench"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主畫面容器 -->
+    <main class="w-full max-w-md flex-1 flex flex-col p-4 relative">
+
+        <!-- ================= 畫面 0：前導任務簡報 ================= -->
+        <section id="screen-intro" class="flex-1 flex flex-col justify-center items-center text-center my-auto space-y-5 py-4">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold tracking-widest mb-1">
+                張騰蛟《那默默的一群》× 大雅在地實境
+            </div>
+            
+            <div class="relative">
+                <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 mx-auto animate-float">
+                    <i class="fa-solid fa-sun text-5xl text-slate-900"></i>
+                </div>
+                <span class="absolute -bottom-2 -right-2 bg-slate-900 text-amber-400 text-xs font-black px-2 py-0.5 rounded border border-amber-400">
+                    5 MIN
+                </span>
+            </div>
+
+            <div>
+                <h1 class="text-3xl font-black tracking-tight text-white mb-1">默默守護者</h1>
+                <h2 class="text-xl font-bold text-amber-400">破曉任務：大雅特輯</h2>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 text-left space-y-3 text-sm leading-relaxed text-slate-200">
+                <div class="flex items-center space-x-2 text-amber-400 font-bold border-b border-slate-700 pb-2">
+                    <i class="fa-solid fa-tower-broadcast animate-pulse"></i>
+                    <span>大雅守護者廣播站 • 緊急通訊</span>
+                </div>
+                <p>
+                    「同學你好！太陽升起前，有一群人已經默默在<span class="text-amber-300 font-bold">校園</span>與<span class="text-amber-300 font-bold">大雅街頭</span>開工了。他們把最乾淨的街道、最安全的日常留給我們。」
+                </p>
+                <p>
+                    「但今天清晨，大雅被『遺忘迷霧』籠罩！請在 <span class="text-rose-400 font-bold">5 分鐘內</span> 抵達三個現場，協助這群無名英雄，點亮微光徽章！」
+                </p>
+            </div>
+
+            <!-- 玩家輸入表單 -->
+            <div class="w-full space-y-3 pt-2">
+                <div class="flex space-x-2">
+                    <input type="text" id="input-class" placeholder="班級 (例: 801)" class="w-1/3 px-3 py-3 rounded-xl bg-slate-800/90 border border-slate-600 text-white text-sm focus:outline-none focus:border-amber-400 text-center">
+                    <input type="text" id="input-name" placeholder="輸入你的探員代號 / 姓名" class="w-2/3 px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-600 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+                <button onclick="startGame()" class="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-lg tracking-wider btn-glow flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-eye"></i>
+                    <span>啟動破曉之眼 • 開始計時</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 畫面 1：大雅探險任務地圖 (樞紐) ================= -->
+        <section id="screen-hub" class="hidden flex-1 flex flex-col justify-between space-y-4">
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-base font-bold text-amber-400 flex items-center">
+                        <i class="fa-solid fa-map-location-dot mr-2"></i>大雅破曉巡邏地圖
+                    </h2>
+                    <span class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300">選擇現場掃描解謎</span>
+                </div>
+                
+                <!-- 視覺化大雅互動地圖 SVG -->
+                <div class="relative w-full h-44 bg-slate-800 rounded-xl overflow-hidden border border-slate-700 mb-3">
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <!-- 背景區塊：大雅麥田與街區 -->
+                        <rect width="400" height="200" fill="#1e293b"/>
+                        <!-- 麥田綠地 -->
+                        <path d="M0,130 Q120,110 220,150 T400,130 L400,200 L0,200 Z" fill="#14532d" opacity="0.6"/>
+                        <!-- 道路網 (學府路、民生路) -->
+                        <path d="M 30 160 L 180 110 L 360 150" stroke="#475569" stroke-width="14" fill="none" stroke-linecap="round"/>
+                        <path d="M 180 110 L 210 30" stroke="#475569" stroke-width="10" fill="none" stroke-linecap="round"/>
+                        <path d="M 30 160 L 180 110 L 360 150" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,6" fill="none"/>
+                        <!-- 建築物方塊 -->
+                        <rect x="40" y="60" width="60" height="40" rx="4" fill="#334155" stroke="#64748b"/>
+                        <text x="70" y="84" font-size="9" fill="#cbd5e1" text-anchor="middle">大雅校園操場</text>
+                        
+                        <rect x="240" y="45" width="75" height="35" rx="4" fill="#334155" stroke="#64748b"/>
+                        <text x="277" y="66" font-size="9" fill="#cbd5e1" text-anchor="middle">學府路校門口</text>
+
+                        <rect x="280" y="155" width="85" height="30" rx="4" fill="#334155" stroke="#64748b"/>
+                        <text x="322" y="174" font-size="9" fill="#cbd5e1" text-anchor="middle">大雅街區回收站</text>
+                        <text x="80" y="185" font-size="10" fill="#86efac" opacity="0.7">🌾 大雅黃金麥浪區</text>
+                    </svg>
+
+                    <!-- 地圖上的三個互動定位點 -->
+                    <!-- 點 1 -->
+                    <button onclick="openStage(1)" id="map-pin-1" class="absolute top-12 left-12 transform -translate-x-1/2 -translate-y-1/2 group">
+                        <span class="absolute -inset-2 rounded-full bg-amber-400 animate-pulse-ring"></span>
+                        <div class="relative w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center shadow-lg border-2 border-white">
+                            1
+                        </div>
+                    </button>
+                    <!-- 點 2 -->
+                    <button onclick="openStage(2)" id="map-pin-2" class="absolute top-16 left-2/3 transform -translate-x-1/2 -translate-y-1/2 group">
+                        <span class="absolute -inset-2 rounded-full bg-amber-400 animate-pulse-ring"></span>
+                        <div class="relative w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center shadow-lg border-2 border-white">
+                            2
+                        </div>
+                    </button>
+                    <!-- 點 3 -->
+                    <button onclick="openStage(3)" id="map-pin-3" class="absolute bottom-6 right-12 transform -translate-x-1/2 -translate-y-1/2 group">
+                        <span class="absolute -inset-2 rounded-full bg-amber-400 animate-pulse-ring"></span>
+                        <div class="relative w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center shadow-lg border-2 border-white">
+                            3
+                        </div>
+                    </button>
+                </div>
+
+                <!-- 關卡列表卡片 -->
+                <div class="space-y-2.5">
+                    <!-- 任務 1 卡片 -->
+                    <div id="card-stage-1" onclick="openStage(1)" class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-400 flex items-center justify-between cursor-pointer transition-all">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-broom"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-amber-400 font-bold">任務一 • 校園落葉區 / 街區</div>
+                                <div class="text-sm font-bold text-white">清道夫的「落葉與風的密碼」</div>
+                            </div>
+                        </div>
+                        <div id="status-stage-1" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+                            前往解謎 <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </div>
+                    </div>
+
+                    <!-- 任務 2 卡片 -->
+                    <div id="card-stage-2" onclick="openStage(2)" class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-400 flex items-center justify-between cursor-pointer transition-all">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-traffic-light"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-emerald-400 font-bold">任務二 • 大雅學府路口</div>
+                                <div class="text-sm font-bold text-white">導護志工的「安全防護網」</div>
+                            </div>
+                        </div>
+                        <div id="status-stage-2" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+                            前往解謎 <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </div>
+                    </div>
+
+                    <!-- 任務 3 卡片 -->
+                    <div id="card-stage-3" onclick="openStage(3)" class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 hover:border-amber-400 flex items-center justify-between cursor-pointer transition-all">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-wrench"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-sky-400 font-bold">任務三 • 工具間與資源回收站</div>
+                                <div class="text-sm font-bold text-white">工友與修復者的「日常修復術」</div>
+                            </div>
+                        </div>
+                        <div id="status-stage-3" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+                            前往解謎 <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部：全部完成時出現終局按鈕 -->
+            <div id="hub-footer" class="text-center">
+                <p id="hub-hint" class="text-xs text-slate-400">
+                    <i class="fa-solid fa-qrcode mr-1 text-amber-400"></i> 提示：點擊上方任意任務點或卡片即可進入現場互動！
+                </p>
+                <button id="btn-final-stage" onclick="openFinalScreen()" class="hidden w-full py-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-base tracking-wider shadow-lg shadow-emerald-500/30 animate-bounce">
+                    <i class="fa-solid fa-award mr-2"></i> 徽章集齊！前往點亮大雅感謝牆
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 關卡 1：清道夫的落葉密碼 ================= -->
+        <section id="screen-stage-1" class="hidden flex-1 flex flex-col justify-between space-y-3">
+            <div class="glass-panel rounded-2xl p-4 space-y-3 flex-1 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <button onclick="backToHub()" class="text-slate-400 hover:text-white text-sm flex items-center">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 返回地圖
+                    </button>
+                    <span class="text-xs font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full">任務 1 / 3</span>
+                </div>
+
+                <!-- 在地人物故事引導 -->
+                <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-amber-400">
+                    <div class="text-xs text-amber-300 font-bold mb-1">📍 大雅街頭與校園操場 • 清晨 05:30</div>
+                    <p class="text-xs text-slate-300 italic">
+                        「天剛破曉，大雅清潔隊員與校園打掃阿姨就揮動著竹掃帚。『沙、沙、沙』的聲音，把最乾淨的街道留給上學的你們。」
+                    </p>
+                </div>
+
+                <!-- 互動遊戲區：點擊清掃落葉，找出課文關鍵字 -->
+                <div class="flex-1 flex flex-col justify-between">
+                    <div class="text-center my-1">
+                        <h3 class="text-base font-bold text-white">【晨光清掃大挑戰】</h3>
+                        <p class="text-xs text-slate-300">快速點擊掃走地上所有落葉與垃圾，找出隱藏的課文金句！</p>
+                    </div>
+
+                    <!-- 掃地互動區 -->
+                    <div id="sweeping-area" class="relative w-full h-52 bg-gradient-to-b from-stone-800 to-stone-900 rounded-xl border-2 border-dashed border-stone-600 overflow-hidden flex items-center justify-center p-4">
+                        <!-- 底層隱藏的課文金句 -->
+                        <div class="text-center z-0 px-2">
+                            <div class="text-xs text-amber-400 font-bold mb-1">✨ 破曉金句浮現 ✨</div>
+                            <div class="text-xl font-black text-white tracking-widest bg-amber-500/20 px-3 py-2 rounded-lg border border-amber-400/50">
+                                「最忠實的、默默的一群」
+                            </div>
+                            <div class="text-[11px] text-slate-300 mt-2">—— 張騰蛟《那默默的一群》</div>
+                        </div>
+
+                        <!-- 覆蓋在上面的落葉與雜物 (由 JS 動態生成) -->
+                        <div id="debris-container" class="absolute inset-0 z-10"></div>
+                    </div>
+
+                    <!-- 進度條與題目驗證 -->
+                    <div class="mt-3 space-y-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">街道清潔度：</span>
+                            <span id="sweep-progress-text" class="text-amber-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="sweep-progress-bar" class="h-full bg-amber-400 w-0 transition-all duration-200"></div>
+                        </div>
+
+                        <!-- 掃完後出現的課文填空驗證 -->
+                        <div id="stage1-quiz" class="hidden pt-2 border-t border-slate-700 space-y-2 animate-fade-in">
+                            <p class="text-xs font-bold text-amber-300">🔍 驗證密碼：張騰蛟形容這群清潔工是什麼樣的一群？</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="checkStage1Answer(true)" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-amber-400/50 text-xs font-bold transition">
+                                    最忠實的、默默的一群
+                                </button>
+                                <button onclick="checkStage1Answer(false)" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-rose-500 border border-slate-600 text-xs font-bold transition">
+                                    最喧鬧的、急躁的一群
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 關卡 2：導護志工的安全防護網 ================= -->
+        <section id="screen-stage-2" class="hidden flex-1 flex flex-col justify-between space-y-3">
+            <div class="glass-panel rounded-2xl p-4 space-y-3 flex-1 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <button onclick="backToHub()" class="text-slate-400 hover:text-white text-sm flex items-center">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 返回地圖
+                    </button>
+                    <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full">任務 2 / 3</span>
+                </div>
+
+                <!-- 在地人物故事引導 -->
+                <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-emerald-400">
+                    <div class="text-xs text-emerald-300 font-bold mb-1">📍 大雅學府路口 • 上學尖峰 07:10</div>
+                    <p class="text-xs text-slate-300 italic">
+                        「車水馬龍的大雅路口，導護志工與警衛伯伯穿著反光背心，高舉黃旗，用身軀替國中生擋出安全的通道。」
+                    </p>
+                </div>
+
+                <!-- 互動遊戲區：路口交通指揮 -->
+                <div class="flex-1 flex flex-col justify-between space-y-3">
+                    <div class="text-center">
+                        <h3 class="text-base font-bold text-white">【守護破曉斑馬線】</h3>
+                        <p class="text-xs text-slate-300">觀察路口燈號與來車，協助導護志工做出正確指揮！</p>
+                    </div>
+
+                    <!-- 模擬路口視窗 -->
+                    <div class="relative w-full h-44 bg-slate-800 rounded-xl border border-slate-600 overflow-hidden flex flex-col justify-between p-3">
+                        <!-- 交通燈號 -->
+                        <div class="flex justify-between items-start z-10">
+                            <div class="bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700 flex space-x-2">
+                                <span id="light-red" class="w-4 h-4 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]"></span>
+                                <span id="light-yellow" class="w-4 h-4 rounded-full bg-slate-700"></span>
+                                <span id="light-green" class="w-4 h-4 rounded-full bg-slate-700"></span>
+                            </div>
+                            <div id="traffic-status-badge" class="px-2.5 py-1 rounded bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold">
+                                ⚠️ 學府路機車車流快速通過中！
+                            </div>
+                        </div>
+
+                        <!-- 斑馬線與角色動畫區 -->
+                        <div class="relative h-20 flex items-center justify-between px-4 border-y-2 border-dashed border-slate-500 bg-slate-700/40">
+                            <!-- 導護志工 -->
+                            <div class="flex flex-col items-center z-10">
+                                <div id="guard-icon" class="w-10 h-10 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center text-xl shadow-md">
+                                    <i class="fa-solid fa-flag"></i>
+                                </div>
+                                <span class="text-[10px] font-bold text-amber-300 mt-1">導護志工</span>
+                            </div>
+
+                            <!-- 動態來車或學生 -->
+                            <div id="road-event-visual" class="text-3xl transition-all duration-500">
+                                🛵💨 🚗💨
+                            </div>
+
+                            <!-- 準備過馬路的國中生 -->
+                            <div id="student-group" class="flex flex-col items-center transition-all duration-500">
+                                <div class="text-2xl">🎒🧑‍🎓👩‍🎓</div>
+                                <span class="text-[10px] text-slate-300">上學學生</span>
+                            </div>
+                        </div>
+
+                        <div id="traffic-step-indicator" class="text-center text-xs font-bold text-amber-300">
+                            狀況 1/2：現在車流很快，學生急著想衝過去，你該舉起什麼指令？
+                        </div>
+                    </div>
+
+                    <!-- 指揮按鈕 -->
+                    <div id="traffic-controls" class="grid grid-cols-2 gap-2.5">
+                        <button onclick="handleTrafficAction('stop')" class="py-3 px-3 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg">
+                            <i class="fa-solid fa-hand"></i>
+                            <span>舉黃旗：停步等待</span>
+                        </button>
+                        <button onclick="handleTrafficAction('go')" class="py-3 px-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center space-x-2 shadow-lg">
+                            <i class="fa-solid fa-person-walking"></i>
+                            <span>吹哨音：安全通行</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 關卡 3：工友與修復者的日常修復術 ================= -->
+        <section id="screen-stage-3" class="hidden flex-1 flex flex-col justify-between space-y-3">
+            <div class="glass-panel rounded-2xl p-4 space-y-3 flex-1 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <button onclick="backToHub()" class="text-slate-400 hover:text-white text-sm flex items-center">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 返回地圖
+                    </button>
+                    <span class="text-xs font-bold text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-full">任務 3 / 3</span>
+                </div>
+
+                <!-- 在地人物故事引導 -->
+                <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-sky-400">
+                    <div class="text-xs text-sky-300 font-bold mb-1">📍 校園工具間 & 大雅社區回收站</div>
+                    <p class="text-xs text-slate-300 italic">
+                        「就像課文說的『像泥土一樣滋養著大地』，學校工友叔叔與大雅環保志工阿伯，默默修好壞掉的設備、分類回收物。」
+                    </p>
+                </div>
+
+                <!-- 互動遊戲區：工具與待修項目配對 -->
+                <div class="flex-1 flex flex-col justify-between space-y-2">
+                    <div class="text-center">
+                        <h3 class="text-base font-bold text-white">【日常修復大師】</h3>
+                        <p class="text-xs text-slate-300">先點選下方的「工具」，再點擊對應的「待修現場」完成修復！</p>
+                    </div>
+
+                    <!-- 3 個待修復的現場狀況 -->
+                    <div class="space-y-2">
+                        <div id="target-pipe" onclick="repairTarget('pipe')" class="p-3 rounded-xl bg-slate-800 border-2 border-slate-600 flex items-center justify-between cursor-pointer transition-all">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-2xl">🚰</span>
+                                <div>
+                                    <div class="text-xs font-bold text-white">洗手台水管漏水</div>
+                                    <div class="text-[11px] text-slate-400">校園走廊每天都在使用的水源</div>
+                                </div>
+                            </div>
+                            <span id="status-pipe" class="text-xs font-bold text-rose-400 px-2 py-1 rounded bg-rose-500/10">待修復</span>
+                        </div>
+
+                        <div id="target-desk" onclick="repairTarget('desk')" class="p-3 rounded-xl bg-slate-800 border-2 border-slate-600 flex items-center justify-between cursor-pointer transition-all">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-2xl">🪑</span>
+                                <div>
+                                    <div class="text-xs font-bold text-white">教室課桌椅螺絲鬆脫</div>
+                                    <div class="text-[11px] text-slate-400">搖搖晃晃影響同學上課寫字</div>
+                                </div>
+                            </div>
+                            <span id="status-desk" class="text-xs font-bold text-rose-400 px-2 py-1 rounded bg-rose-500/10">待修復</span>
+                        </div>
+
+                        <div id="target-recycle" onclick="repairTarget('recycle')" class="p-3 rounded-xl bg-slate-800 border-2 border-slate-600 flex items-center justify-between cursor-pointer transition-all">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-2xl">♻️</span>
+                                <div>
+                                    <div class="text-xs font-bold text-white">大雅街角散落寶特瓶</div>
+                                    <div class="text-[11px] text-slate-400">需要分類夾整理乾淨維護市容</div>
+                                </div>
+                            </div>
+                            <span id="status-recycle" class="text-xs font-bold text-rose-400 px-2 py-1 rounded bg-rose-500/10">待整理</span>
+                        </div>
+                    </div>
+
+                    <!-- 工具箱選擇區 -->
+                    <div class="pt-2 border-t border-slate-700">
+                        <div class="text-xs text-center text-sky-300 font-bold mb-2">🧰 點選工友工具箱：</div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button id="tool-wrench" onclick="selectTool('pipe')" class="tool-btn p-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 flex flex-col items-center space-y-1 transition-all">
+                                <i class="fa-solid fa-wrench text-xl text-sky-400"></i>
+                                <span class="text-xs font-bold text-white">止水板手</span>
+                            </button>
+                            <button id="tool-screwdriver" onclick="selectTool('desk')" class="tool-btn p-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 flex flex-col items-center space-y-1 transition-all">
+                                <i class="fa-solid fa-screwdriver text-xl text-amber-400"></i>
+                                <span class="text-xs font-bold text-white">螺絲起子</span>
+                            </button>
+                            <button id="tool-tongs" onclick="selectTool('recycle')" class="tool-btn p-2.5 rounded-xl bg-slate-800 border-2 border-slate-600 flex flex-col items-center space-y-1 transition-all">
+                                <i class="fa-solid fa-recycle text-xl text-emerald-400"></i>
+                                <span class="text-xs font-bold text-white">環保分類夾</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 畫面 4：終局致敬與感謝牆 ================= -->
+        <section id="screen-final" class="hidden flex-1 flex flex-col justify-between space-y-4 py-2">
+            <div class="glass-panel rounded-2xl p-5 text-center space-y-4">
+                <div class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black tracking-wider">
+                    🌅 破曉任務圓滿達成！
+                </div>
+
+                <div>
+                    <h2 class="text-2xl font-black text-white">大雅默默守護者群像</h2>
+                    <p class="text-xs text-amber-300 mt-1">
+                        通關耗時：<span id="final-time-spent" class="font-bold">02:15</span> ｜ 獲得點數：<span id="final-score" class="font-bold">1000</span> 點
+                    </p>
+                </div>
+
+                <!-- 三枚閃耀徽章展示 -->
+                <div class="flex justify-center space-x-4 py-2">
+                    <div class="flex flex-col items-center">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center text-2xl shadow-lg shadow-amber-500/40">
+                            <i class="fa-solid fa-broom"></i>
+                        </div>
+                        <span class="text-[11px] font-bold text-amber-300 mt-1.5">微光掃帚</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 flex items-center justify-center text-2xl shadow-lg shadow-emerald-500/40">
+                            <i class="fa-solid fa-traffic-light"></i>
+                        </div>
+                        <span class="text-[11px] font-bold text-emerald-300 mt-1.5">安心綠燈</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 flex items-center justify-center text-2xl shadow-lg shadow-sky-500/40">
+                            <i class="fa-solid fa-wrench"></i>
+                        </div>
+                        <span class="text-[11px] font-bold text-sky-300 mt-1.5">日常修復</span>
+                    </div>
+                </div>
+
+                <!-- 課文總結金句 -->
+                <div class="bg-slate-900/80 p-3.5 rounded-xl border border-amber-500/30 text-xs text-slate-200 leading-relaxed">
+                    「他們靜靜地工作，不求名利，像泥土一樣滋養著大雅這片土地。<br>
+                    <span class="text-amber-400 font-bold">默默的一群，因為有你的看見，不再默默。</span>」
+                </div>
+
+                <!-- 留言感謝互動區 -->
+                <div class="text-left space-y-2 pt-1">
+                    <label class="text-xs font-bold text-amber-300 flex items-center">
+                        <i class="fa-solid fa-pen-to-square mr-1.5"></i> 寫下一句話，貼上「大雅感謝牆」：
+                    </label>
+                    <!-- 快速感謝詞標籤 -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="fillThanks('謝謝清潔阿姨每天把校園掃得這麼乾淨！')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-md border border-slate-600">
+                            + 謝謝清潔阿姨
+                        </button>
+                        <button onclick="fillThanks('謝謝導護志工每天早晨風雨無阻守護我們！')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-md border border-slate-600">
+                            + 謝謝導護志工
+                        </button>
+                        <button onclick="fillThanks('謝謝工友叔叔默默修好學校的設備！')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-md border border-slate-600">
+                            + 謝謝工友叔叔
+                        </button>
+                    </div>
+                    <div class="flex space-x-2">
+                        <input type="text" id="thanks-input" placeholder="輸入給在地英雄的感謝..." class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs focus:outline-none focus:border-amber-400">
+                        <button onclick="postThanks()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs whitespace-nowrap">
+                            貼上留言
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 即時感謝牆展示 -->
+                <div id="thanks-wall" class="max-h-28 overflow-y-auto space-y-1.5 text-left pr-1">
+                    <div class="p-2 rounded-lg bg-slate-800/70 border border-slate-700 text-[11px]">
+                        <span class="text-amber-400 font-bold">803 林同學：</span>
+                        <span class="text-slate-300">每天早上經過學府路，都會看到導護媽媽的笑容，謝謝您！</span>
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-800/70 border border-slate-700 text-[11px]">
+                        <span class="text-emerald-400 font-bold">805 陳同學：</span>
+                        <span class="text-slate-300">以前都沒注意到掃地阿姨這麼早起，以後我會把垃圾分類好！</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-600">
+                <i class="fa-solid fa-rotate-right mr-1"></i> 重新體驗任務
+            </button>
+        </section>
+
+    </main>
+
+    <!-- 自訂提示訊息框 (取代 alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-content" class="px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400 text-white text-xs font-bold shadow-2xl flex items-center space-x-2">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400"></i>
+            <span id="toast-msg">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- JavaScript 遊戲邏輯 -->
+    <script>
+        // 遊戲全域狀態
+        const gameState = {
+            playerName: '大雅探險員',
+            playerClass: '',
+            score: 0,
+            timeLeft: 300, // 5分鐘 = 300秒
+            timerInterval: null,
+            completedStages: {
+                1: false,
+                2: false,
+                3: false
+            },
+            // 關卡 1 狀態
+            leavesSwept: 0,
+            totalLeaves: 12,
+            // 關卡 2 狀態
+            trafficStep: 1,
+            // 關卡 3 狀態
+            selectedTool: null,
+            repairedItems: { pipe: false, desk: false, recycle: false }
+        };
+
+        // 顯示美觀的浮動提示訊息
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastContent = document.getElementById('toast-content');
+
+            toastMsg.textContent = msg;
+            if (type === 'success') {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+                toastContent.className = 'px-4 py-2.5 rounded-xl bg-slate-900/95 border border-emerald-400 text-white text-xs font-bold shadow-2xl flex items-center space-x-2';
+            } else if (type === 'error') {
+                toastIcon.className = 'fa-solid fa-triangle-exclamation text-rose-400';
+                toastContent.className = 'px-4 py-2.5 rounded-xl bg-slate-900/95 border border-rose-400 text-white text-xs font-bold shadow-2xl flex items-center space-x-2';
+            } else {
+                toastIcon.className = 'fa-solid fa-sparkles text-amber-400';
+                toastContent.className = 'px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400 text-white text-xs font-bold shadow-2xl flex items-center space-x-2';
+            }
+
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 2200);
+        }
+
+        // 切換畫面
+        function switchScreen(screenId) {
+            const screens = ['screen-intro', 'screen-hub', 'screen-stage-1', 'screen-stage-2', 'screen-stage-3', 'screen-final'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // 開始遊戲
+        function startGame() {
+            const nameInput = document.getElementById('input-name').value.trim();
+            const classInput = document.getElementById('input-class').value.trim();
+            
+            if (nameInput) {
+                gameState.playerName = (classInput ? classInput + ' ' : '') + nameInput;
+            }
+            document.getElementById('display-player-name').textContent = gameState.playerName;
+            
+            // 顯示頂部狀態欄並進入地圖
+            document.getElementById('game-header').classList.remove('hidden');
+            switchScreen('screen-hub');
+            showToast('破曉倒數開始！請選擇地圖上的任務點', 'info');
+
+            // 啟動 5 分鐘倒數計時器
+            gameState.timerInterval = setInterval(() => {
+                if (gameState.timeLeft > 0) {
+                    gameState.timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(gameState.timerInterval);
+                    showToast('破曉時間到！快前往終點結算吧！', 'error');
+                    openFinalScreen();
+                }
+            }, 1000);
+
+            // 初始化關卡 1 落葉
+            initStage1Leaves();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(gameState.timeLeft / 60);
+            const secs = gameState.timeLeft % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const timerEl = document.getElementById('timer-display');
+            timerEl.textContent = formatted;
+
+            if (gameState.timeLeft <= 60) {
+                timerEl.classList.remove('text-amber-400');
+                timerEl.classList.add('text-rose-500', 'animate-pulse');
+            }
+        }
+
+        function addScore(points) {
+            gameState.score += points;
+            document.getElementById('display-score').textContent = gameState.score;
+        }
+
+        function backToHub() {
+            switchScreen('screen-hub');
+        }
+
+        function openStage(stageNum) {
+            if (gameState.completedStages[stageNum]) {
+                showToast('這個現場已經守護完成囉！請前往其他任務點', 'success');
+                return;
+            }
+            switchScreen(`screen-stage-${stageNum}`);
+        }
+
+        // 完成單一關卡的共通處理
+        function completeStage(stageNum, points, badgeName) {
+            if (gameState.completedStages[stageNum]) return;
+            
+            gameState.completedStages[stageNum] = true;
+            addScore(points);
+
+            // 點亮頂部徽章
+            const badgeSlot = document.getElementById(`badge-slot-${stageNum}`);
+            badgeSlot.classList.remove('bg-slate-800', 'border-slate-600', 'text-slate-500');
+            badgeSlot.classList.add('bg-amber-400', 'border-white', 'text-slate-950', 'scale-110', 'shadow-md');
+
+            // 更新地圖圖釘與卡片狀態
+            const pin = document.getElementById(`map-pin-${stageNum}`);
+            pin.innerHTML = `<div class="relative w-9 h-9 rounded-full bg-emerald-500 text-white font-black flex items-center justify-center shadow-lg border-2 border-white"><i class="fa-solid fa-check"></i></div>`;
+
+            const statusBadge = document.getElementById(`status-stage-${stageNum}`);
+            statusBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold';
+            statusBadge.innerHTML = `<i class="fa-solid fa-check mr-1"></i> 已獲得${badgeName}`;
+
+            showToast(`恭喜獲得【${badgeName}】(+${points}點)！`, 'success');
+
+            setTimeout(() => {
+                backToHub();
+                checkAllStagesCompleted();
+            }, 1000);
+        }
+
+        function checkAllStagesCompleted() {
+            if (gameState.completedStages[1] && gameState.completedStages[2] && gameState.completedStages[3]) {
+                document.getElementById('hub-hint').classList.add('hidden');
+                document.getElementById('btn-final-stage').classList.remove('hidden');
+                // 天色漸亮效果
+                document.body.classList.remove('dawn-gradient');
+                document.body.style.background = 'linear-gradient(180deg, #0f172a 0%, #1e3a8a 40%, #b45309 85%, #f59e0b 100%)';
+            }
+        }
+
+        // ================= 關卡 1 邏輯：清掃落葉 =================
+        function initStage1Leaves() {
+            const container = document.getElementById('debris-container');
+            container.innerHTML = '';
+            const icons = ['🍂', '🍁', '🍃', '🌿', '🧻', '🍂', '🍁', '🍃', '🍂', '🌿', '🍁', '🍃'];
+            
+            icons.forEach((icon, index) => {
+                const leaf = document.createElement('div');
+                leaf.textContent = icon;
+                leaf.className = 'leaf-item absolute text-3xl select-none drop-shadow-md';
+                // 均勻散佈在中央文字周圍
+                const top = 15 + (index % 3) * 28 + (Math.random() * 10 - 5);
+                const left = 10 + Math.floor(index / 3) * 22 + (Math.random() * 10 - 5);
+                const rotate = Math.floor(Math.random() * 360);
+                
+                leaf.style.top = `${top}%`;
+                leaf.style.left = `${left}%`;
+                leaf.style.transform = `rotate(${rotate}deg)`;
+
+                leaf.onclick = function() {
+                    if (this.dataset.swept) return;
+                    this.dataset.swept = 'true';
+                    this.style.transform = `translate(${Math.random() > 0.5 ? 120 : -120}px, -80px) rotate(360deg) scale(0)`;
+                    this.style.opacity = '0';
+                    
+                    gameState.leavesSwept++;
+                    const percent = Math.round((gameState.leavesSwept / gameState.totalLeaves) * 100);
+                    document.getElementById('sweep-progress-text').textContent = `${percent}%`;
+                    document.getElementById('sweep-progress-bar').style.width = `${percent}%`;
+
+                    if (gameState.leavesSwept >= gameState.totalLeaves) {
+                        document.getElementById('stage1-quiz').classList.remove('hidden');
+                        showToast('街道清掃乾淨了！金句已浮現！', 'info');
+                    }
+                };
+                container.appendChild(leaf);
+            });
+        }
+
+        function checkStage1Answer(isCorrect) {
+            if (isCorrect) {
+                completeStage(1, 300, '微光掃帚徽章');
+            } else {
+                showToast('再仔細看看掃出來的課文金句喔！', 'error');
+            }
+        }
+
+        // ================= 關卡 2 邏輯：路口指揮 =================
+        function handleTrafficAction(action) {
+            if (gameState.trafficStep === 1) {
+                if (action === 'stop') {
+                    // 第一步正確：擋下學生，等車流通過
+                    gameState.trafficStep = 2;
+                    showToast('太棒了！成功保護學生停在安全線內！', 'success');
+                    
+                    // 切換為綠燈、車流清空狀態
+                    document.getElementById('light-red').className = 'w-4 h-4 rounded-full bg-slate-700';
+                    document.getElementById('light-green').className = 'w-4 h-4 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]';
+                    
+                    const statusBadge = document.getElementById('traffic-status-badge');
+                    statusBadge.className = 'px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-xs font-bold';
+                    statusBadge.textContent = '✅ 行人綠燈亮起，左右來車已淨空！';
+                    
+                    document.getElementById('road-event-visual').textContent = '🛣️ ✨ 🛣️';
+                    document.getElementById('traffic-step-indicator').textContent = '狀況 2/2：現在綠燈亮起且車輛已停下，導護志工該怎麼做？';
+                } else {
+                    showToast('危險！現在是紅燈且學府路車流很快，快舉黃旗停步！', 'error');
+                }
+            } else if (gameState.trafficStep === 2) {
+                if (action === 'go') {
+                    // 第二步正確：安全護送過馬路
+                    document.getElementById('student-group').style.transform = 'translateX(-110px)';
+                    document.getElementById('road-event-visual').textContent = '👏 微笑點頭致謝 👏';
+                    document.getElementById('traffic-controls').classList.add('opacity-50', 'pointer-events-none');
+                    
+                    setTimeout(() => {
+                        completeStage(2, 350, '安心綠燈徽章');
+                    }, 700);
+                } else {
+                    showToast('綠燈已經亮起、車輛都停下來囉，可以吹哨引導通行了！', 'error');
+                }
+            }
+        }
+
+        // ================= 關卡 3 邏輯：日常修復 =================
+        function selectTool(toolType) {
+            gameState.selectedTool = toolType;
+            // 重置所有工具按鈕樣式
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('border-amber-400', 'bg-slate-700', 'scale-105');
+                btn.classList.add('border-slate-600', 'bg-slate-800');
+            });
+
+            // 高亮選中的工具
+            const btnMap = { pipe: 'tool-wrench', desk: 'tool-screwdriver', recycle: 'tool-tongs' };
+            const activeBtn = document.getElementById(btnMap[toolType]);
+            activeBtn.classList.remove('border-slate-600', 'bg-slate-800');
+            activeBtn.classList.add('border-amber-400', 'bg-slate-700', 'scale-105');
+        }
+
+        function repairTarget(targetType) {
+            if (!gameState.selectedTool) {
+                showToast('請先點選下方工具箱的維修工具喔！', 'info');
+                return;
+            }
+            if (gameState.repairedItems[targetType]) {
+                showToast('這個項目已經修復完畢囉！', 'info');
+                return;
+            }
+
+            if (gameState.selectedTool === targetType) {
+                gameState.repairedItems[targetType] = true;
+                const card = document.getElementById(`target-${targetType}`);
+                const status = document.getElementById(`status-${targetType}`);
+                
+                card.classList.remove('border-slate-600');
+                card.classList.add('border-emerald-400', 'bg-emerald-950/30');
+                status.className = 'text-xs font-bold text-emerald-400 px-2 py-1 rounded bg-emerald-500/20';
+                status.innerHTML = '<i class="fa-solid fa-check mr-1"></i> 已修復';
+
+                showToast('精準修復！日常環境變得更美好了！', 'success');
+
+                // 檢查是否全部修好
+                if (gameState.repairedItems.pipe && gameState.repairedItems.desk && gameState.repairedItems.recycle) {
+                    setTimeout(() => {
+                        completeStage(3, 350, '日常修復徽章');
+                    }, 600);
+                }
+            } else {
+                showToast('工具不對喔！再想想看該用哪種工具？', 'error');
+            }
+        }
+
+        // ================= 終局畫面與感謝牆 =================
+        function openFinalScreen() {
+            clearInterval(gameState.timerInterval);
+            document.getElementById('game-header').classList.add('hidden');
+            switchScreen('screen-final');
+
+            // 計算耗時
+            const spent = 300 - gameState.timeLeft;
+            const mins = Math.floor(spent / 60);
+            const secs = spent % 60;
+            document.getElementById('final-time-spent').textContent = `${String(mins).padStart(2, '0')}分${String(secs).padStart(2, '0')}秒`;
+            document.getElementById('final-score').textContent = gameState.score;
+        }
+
+        function fillThanks(text) {
+            document.getElementById('thanks-input').value = text;
+        }
+
+        function postThanks() {
+            const input = document.getElementById('thanks-input');
+            const text = input.value.trim();
+            if (!text) {
+                showToast('請輸入或選擇一句感謝的話喔！', 'info');
+                return;
+            }
+
+            const wall = document.getElementById('thanks-wall');
+            const newCard = document.createElement('div');
+            newCard.className = 'p-2 rounded-lg bg-amber-500/20 border border-amber-400 text-[11px] animate-fade-in';
+            newCard.innerHTML = `<span class="text-amber-300 font-bold">${gameState.playerName}：</span><span class="text-white">${text}</span>`;
+            
+            wall.insertBefore(newCard, wall.firstChild);
+            input.value = '';
+            showToast('感謝小卡已成功貼上大雅感謝牆！', 'success');
+        }
+    </script>
+</body>
+</html>
